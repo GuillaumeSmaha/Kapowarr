@@ -881,6 +881,8 @@ def api_volumes_search():
             comicvine_id=data['comicvine_id'],
             title=data['title'],
             alt_title=data['title'],
+            custom_title=False,
+            include_year_in_title=False,
             year=data['year'],
             publisher=data['publisher'],
             volume_number=data['volume_number'],
@@ -984,6 +986,11 @@ def api_volume(id: int):
     elif request.method == 'PUT':
         edit_info: Dict[str, Any] = request.get_json()
 
+        if 'title' in edit_info:
+            # Apply the title first so that the volume folder, if regenerated,
+            # is based on the new title.
+            volume.update({'title': edit_info.pop('title')})
+
         if 'root_folder' in edit_info:
             volume.change_root_folder(edit_info['root_folder'])
 
@@ -1036,9 +1043,7 @@ def api_issues(id: int):
 
     else: # PUT
         edit_info: dict = request.get_json()
-        monitored = edit_info.get('monitored')
-        if monitored is not None:
-            issue.update({'monitored': monitored})
+        issue.update(edit_info, from_public=True)
 
         result = issue.get_data()
         return return_api(result)

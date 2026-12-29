@@ -27,13 +27,15 @@ from backend.base.definitions import (BaseEnum, Constants, FileData,
                                       LibraryFilter, LibrarySorting,
                                       MonitorScheme, SpecialVersion,
                                       VolumeData)
+from backend.base.file_extraction import extract_issue_number
 from backend.base.files import (change_basefolder, create_folder,
                                 delete_empty_child_folders,
                                 delete_empty_parent_folders,
                                 delete_file_folder, folder_is_inside_folder,
                                 rename_file)
 from backend.base.helpers import (PortablePool, extract_year_from_date,
-                                  first_of_subarrays, to_number_cv_id)
+                                  first_of_subarrays, force_range,
+                                  to_number_cv_id)
 from backend.base.logging import LOGGER
 from backend.implementations.comicvine import ComicVine
 from backend.implementations.file_matching import scan_files
@@ -176,10 +178,41 @@ class Issue:
         """
         converted_value = value
 
-        if from_public and key not in ('monitored',):
+        if from_public and key not in (
+            'monitored', 'issue_number', 'title', 'date', 'description'
+        ):
             raise KeyNotFound(key)
 
-        if key == 'monitored' and not isinstance(converted_value, bool):
+        if key == 'monitored':
+            if not isinstance(converted_value, bool):
+                raise InvalidKeyValue(key, value)
+
+        elif key == 'issue_number':
+            converted_value = str(converted_value).strip()
+            if (
+                not converted_value
+                or extract_issue_number(converted_value) is None
+            ):
+                raise InvalidKeyValue(key, value)
+
+        elif key == 'title':
+            if converted_value is not None:
+                if not isinstance(converted_value, str):
+                    raise InvalidKeyValue(key, value)
+                converted_value = converted_value.strip() or None
+
+        elif key == 'date':
+            if converted_value is not None:
+                if not isinstance(converted_value, str):
+                    raise InvalidKeyValue(key, value)
+                converted_value = converted_value.strip() or None
+                if converted_value is not None:
+                    try:
+                        datetime.strptime(converted_value, '%Y-%m-%d')
+                    except ValueError:
+                        raise InvalidKeyValue(key, value)
+
+        elif key == 'description' and not isinstance(converted_value, str):
             raise InvalidKeyValue(key, value)
 
         return converted_value
@@ -205,6 +238,11 @@ class Issue:
         formatted_data = {}
         for key, value in data.items():
             formatted_data[key] = self.__format_value(key, value, from_public)
+
+        if 'issue_number' in formatted_data:
+            formatted_data['calculated_issue_number'] = force_range(
+                extract_issue_number(formatted_data['issue_number']) or 0.0
+            )[0]
 
         cursor = get_db()
         for key, value in formatted_data.items():
@@ -271,7 +309,7 @@ class Volume:
             """
             SELECT
                 id, comicvine_id,
-                title, alt_title,
+                title, alt_title, custom_title, include_year_in_title,
                 year, publisher, volume_number,
                 description, site_url,
                 monitored, monitor_new_issues,
@@ -298,7 +336,8 @@ class Volume:
         volume_info = get_db().execute("""
             SELECT
                 v.id, comicvine_id,
-                title, year, publisher,
+                title, custom_title, include_year_in_title,
+                year, publisher,
                 volume_number,
                 special_version, special_version_locked,
                 description, site_url,
@@ -534,6 +573,9 @@ class Volume:
         """
         if from_public:
             key_collection = (
+                'title',
+                'include_year_in_title',
+                'volume_number',
                 'monitored',
                 'monitor_new_issues',
                 'special_version',
@@ -584,6 +626,17 @@ class Volume:
             key: self.__format_value(key, value, from_public)
             for key, value in data.items()
         }
+
+        if 'title' in formatted_data:
+            title = formatted_data['title'].strip()
+            if title:
+                formatted_data['custom_title'] = True
+                formatted_data['title'] = title
+            else:
+                # An empty title means that the volume should use the title
+                # from the metadata source again.
+                del formatted_data['title']
+                formatted_data['custom_title'] = False
 
         cursor = get_db()
         for key, value in formatted_data.items():
@@ -1456,7 +1509,10 @@ def refresh_and_scan(
         """
         UPDATE volumes
         SET
-            title = :title,
+            title = CASE
+                WHEN custom_title = 1 THEN title
+                ELSE :title
+            END,
             alt_title = :alt_title,
             year = :year,
             publisher = :publisher,

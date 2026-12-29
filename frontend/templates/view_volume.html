@@ -116,6 +116,27 @@
 		<form id="edit-form">
 			<table class="fold-table">
 				<tr>
+					<th><label for="title-input">Title</label></th>
+					<td>
+						<input type="text" id="title-input">
+						<p>Make empty to use the original title again.</p>
+					</td>
+				</tr>
+				<tr>
+					<th><label for="include-year-input">Include year in title</label></th>
+					<td>
+						<input type="checkbox" id="include-year-input">
+						<p>Add the release year to the title, e.g. <i>Title (2012)</i>. Useful to keep volumes with the same name but from a different year separate in comic readers like Kavita. Use the <i>{series_name_optional_year}</i> naming key to avoid the year appearing twice in filenames.</p>
+					</td>
+				</tr>
+				<tr>
+					<th><label for="volume-number-input">Volume Number</label></th>
+					<td>
+						<input type="number" id="volume-number-input" min="1">
+						<p>The volume number of the volume.</p>
+					</td>
+				</tr>
+				<tr>
 					<th><label for="monitored-input">Monitor Volume</label></th>
 					<td>
 						<select id="monitored-input">
@@ -225,12 +246,49 @@
 	{% set issue_info_content %}
 		<div id="issue-info-selectors">
 			<button id="issue-info-selector">Info</button>
+			<button id="issue-edit-selector">Edit</button>
 			<button id="issue-files-selector">Files</button>
 			<button id="issue-rename-selector">Rename</button>
 		</div>
 		<div id="issue-info">
 			<h3 id="issue-info-title"></h3>
 			<p id="issue-info-desc" class="description"></p>
+		</div>
+		<div id="issue-edit" class="hidden">
+			<form id="issue-edit-form">
+				<table class="fold-table">
+					<tr>
+						<th><label for="issue-number-input">Issue Number</label></th>
+						<td>
+							<input type="text" id="issue-number-input">
+						</td>
+					</tr>
+					<tr>
+						<th><label for="issue-title-input">Title</label></th>
+						<td>
+							<input type="text" id="issue-title-input">
+						</td>
+					</tr>
+					<tr>
+						<th><label for="issue-date-input">Release Date</label></th>
+						<td>
+							<input type="text" id="issue-date-input" placeholder="YYYY-MM-DD">
+						</td>
+					</tr>
+					<tr>
+						<th><label for="issue-desc-input">Description</label></th>
+						<td>
+							<textarea id="issue-desc-input" rows="6"></textarea>
+						</td>
+					</tr>
+					<tr>
+						<th></th>
+						<td>
+							<button id="submit-issue-edit" type="submit">Save</button>
+						</td>
+					</tr>
+				</table>
+			</form>
 		</div>
 		<table id="issue-files" class="icon-text-color hidden">
             <thead>

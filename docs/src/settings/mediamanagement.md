@@ -30,6 +30,8 @@ The naming format for the volume folder. Keep in mind that the resulting name co
 	| -------- | ------------- |
 	| {series_name} | The Incredibles |
 	| {clean_series_name} | Incredibles, The |
+	| {series_name_optional_year} | The Incredibles (1994) |
+	| {clean_series_name_optional_year} | Incredibles (1994), The |
 	| {volume_number} | 01 |
 	| {comicvine_id} | 2127 |
 	| {year} | 1994 |
@@ -50,6 +52,8 @@ The naming format for the file itself.
 	| -------- | ------------- |
 	| {series_name} | The Incredibles |
 	| {clean_series_name} | Incredibles, The |
+	| {series_name_optional_year} | The Incredibles (1994) |
+	| {clean_series_name_optional_year} | Incredibles (1994), The |
 	| {volume_number} | 01 |
 	| {comicvine_id} | 2127 |
 	| {year} | 1994 |
@@ -89,6 +93,8 @@ If the value of the setting [File Naming](#file-naming_1) uses the issue title, 
 	| -------- | ------------- |
 	| {series_name} | The Incredibles |
 	| {clean_series_name} | Incredibles, The |
+	| {series_name_optional_year} | The Incredibles (1994) |
+	| {clean_series_name_optional_year} | Incredibles (1994), The |
 	| {volume_number} | 01 |
 	| {comicvine_id} | 2127 |
 	| {year} | 1994 |
@@ -112,6 +118,8 @@ The naming format for the file itself (if it's a special version, like a TPB, on
 	| -------- | ------------- |
 	| {series_name} | Silver Surfer Rebirth |
 	| {clean_series_name} | Silver Surfer Rebirth |
+	| {series_name_optional_year} | Silver Surfer Rebirth (1994) |
+	| {clean_series_name_optional_year} | Silver Surfer Rebirth (1994) |
 	| {volume_number} | 01 |
 	| {comicvine_id} | 147555 |
 	| {year} | 2022 |
@@ -131,6 +139,8 @@ The naming format for the file itself (if it's a Volume As Issue, so an issue na
 	| -------- | ------------- |
 	| {series_name} | The Incredibles |
 	| {clean_series_name} | Incredibles, The |
+	| {series_name_optional_year} | The Incredibles (1994) |
+	| {clean_series_name_optional_year} | Incredibles (1994), The |
 	| {volume_number} | 01 |
 	| {comicvine_id} | 2127 |
 	| {year} | 1994 |

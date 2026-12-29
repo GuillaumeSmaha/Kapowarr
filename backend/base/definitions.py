@@ -947,6 +947,8 @@ class RootFolder:
 class BaseNamingKeys:
     series_name: str
     clean_series_name: str
+    series_name_optional_year: str
+    clean_series_name_optional_year: str
     volume_number: str
     comicvine_id: int
     year: Union[int, None]
@@ -998,6 +1000,8 @@ class VolumeData:
     comicvine_id: int
     title: str
     alt_title: Union[str, None]
+    custom_title: bool
+    include_year_in_title: bool
     year: Union[int, None]
     volume_number: int
     description: str
@@ -1011,6 +1015,17 @@ class VolumeData:
     special_version: SpecialVersion
     special_version_locked: bool
     last_cv_fetch: int
+
+    def get_title(self) -> str:
+        """Get the display title, optionally including the release year.
+
+        Returns:
+            str: The title, with the year appended in parentheses if
+                `include_year_in_title` is set and the year is known.
+        """
+        if self.include_year_in_title and self.year is not None:
+            return f'{self.title} ({self.year})'
+        return self.title
 
 
 @dataclass

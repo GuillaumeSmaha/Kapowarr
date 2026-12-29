@@ -47,6 +47,21 @@ KEY_TO_UNKNOWN = {
 }
 
 
+def _clean_series_name(series_name: str) -> str:
+    """Move a leading 'The ' or 'A ' of a series name to the end.
+
+    Args:
+        series_name (str): The series name to clean.
+
+    Returns:
+        str: The cleaned series name.
+    """
+    for prefix in ('The ', 'A '):
+        if series_name.startswith(prefix):
+            return series_name[len(prefix):] + ", " + prefix.strip()
+    return series_name
+
+
 def _fill_format(
     naming_format: str,
     formatting_data: BaseNamingKeys
@@ -88,17 +103,21 @@ def _get_base_naming_keys(volume_data: VolumeData) -> BaseNamingKeys:
         volume_data.title,
         settings.replace_illegal_characters
     )
-
-    for prefix in ('The ', 'A '):
-        if series_name.startswith(prefix):
-            clean_title = series_name[len(prefix):] + ", " + prefix.strip()
-            break
+    if volume_data.year is not None:
+        series_name_optional_year = sanitize_filename(
+            f'{volume_data.title} ({volume_data.year})',
+            settings.replace_illegal_characters
+        )
     else:
-        clean_title = series_name
+        series_name_optional_year = series_name
 
     return BaseNamingKeys(
         series_name=series_name,
-        clean_series_name=clean_title,
+        clean_series_name=_clean_series_name(series_name),
+        series_name_optional_year=series_name_optional_year,
+        clean_series_name_optional_year=_clean_series_name(
+            series_name_optional_year
+        ),
         volume_number=str(volume_data.volume_number).zfill(volume_padding),
         comicvine_id=volume_data.comicvine_id,
         year=volume_data.year,
@@ -474,6 +493,8 @@ def check_mock_filename(
         comicvine_id=123,
         title="Spider-Man",
         alt_title="Spiderman",
+        custom_title=False,
+        include_year_in_title=False,
         year=2023,
         publisher="Marvel",
         volume_number=2,

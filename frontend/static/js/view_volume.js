@@ -23,12 +23,21 @@ const ViewEls = {
 		mobile_description: document.querySelector('#volume-description-mobile')
 	},
 	vol_edit: {
+		title: document.querySelector('#title-input'),
+		include_year: document.querySelector('#include-year-input'),
+		volume_number: document.querySelector('#volume-number-input'),
 		monitor: document.querySelector('#monitored-input'),
 		monitor_new_issues: document.querySelector('#monitor-issues-input'),
 		monitoring_scheme: document.querySelector('#monitoring-scheme-input'),
 		root_folder: document.querySelector('#root-folder-input'),
 		volume_folder: document.querySelector('#volumefolder-input'),
 		special_version: document.querySelector('#specialoverride-input')
+	},
+	issue_edit: {
+		number: document.querySelector('#issue-number-input'),
+		title: document.querySelector('#issue-title-input'),
+		date: document.querySelector('#issue-date-input'),
+		description: document.querySelector('#issue-desc-input')
 	},
 	tool_bar: {
 		refresh: document.querySelector('#refresh-button'),
@@ -61,6 +70,8 @@ const linkRejectedReasonMap = {
 	extension_not_found: "Could not detect extension of the file",
 	temporarily_unavailable: "Downloading the file is temporarily not possible"
 }
+
+let volumeData = {};
 
 //
 // Filling data
@@ -168,6 +179,8 @@ function fillTable(issues, api_key) {
 };
 
 function fillPage(data, api_key) {
+	volumeData = data;
+
 	if (data.special_version_locked)
 		ViewEls.vol_edit.special_version.value = data.special_version || '';
 	else {
@@ -196,11 +209,13 @@ function fillPage(data, api_key) {
 		setIcon(monitor, icons.unmonitored, 'Volume is unmonitored. Click to monitor.');
 
 	// Title
-	ViewEls.vol_data.title.innerText = data.title;
+	ViewEls.vol_data.title.innerText = data.include_year_in_title && data.year
+		? `${data.title} (${data.year})`
+		: data.title;
 
 	// Tags
 	const tags = ViewEls.vol_data.tags;
-	if (data.year !== null) {
+	if (data.year !== null && !data.include_year_in_title) {
 		const year = document.createElement('p');
 		year.innerText = data.year;
 		tags.appendChild(year);
@@ -900,6 +915,9 @@ function showEdit(api_key) {
 		});
 		showWindow('edit-window');
 	});
+	ViewEls.vol_edit.title.value = volumeData.title;
+	ViewEls.vol_edit.include_year.checked = volumeData.include_year_in_title;
+	ViewEls.vol_edit.volume_number.value = volumeData.volume_number;
 	ViewEls.vol_edit.monitor.value = ViewEls.vol_data.monitor.dataset.monitored;
 	ViewEls.vol_edit.monitoring_scheme.value = '';
 	ViewEls.vol_edit.volume_folder.value = volume_folder;
@@ -912,8 +930,15 @@ function editVolume() {
 		'monitored': ViewEls.vol_edit.monitor.value === 'true',
 		'monitor_new_issues': ViewEls.vol_edit.monitor_new_issues.value === 'true',
 		'root_folder': parseInt(ViewEls.vol_edit.root_folder.value),
-		'volume_folder': ViewEls.vol_edit.volume_folder.value
+		'volume_folder': ViewEls.vol_edit.volume_folder.value,
+		'include_year_in_title': ViewEls.vol_edit.include_year.checked,
+		'volume_number': parseInt(ViewEls.vol_edit.volume_number.value) || 1
 	};
+
+	if (ViewEls.vol_edit.title.value !== volumeData.title)
+		// Only send the title when it changed so that editing another property
+		// doesn't turn the title into a custom one.
+		data['title'] = ViewEls.vol_edit.title.value;
 	
 	if (ViewEls.vol_edit.monitoring_scheme.value !== '')
 		data['monitoring_scheme'] = ViewEls.vol_edit.monitoring_scheme.value;
@@ -980,6 +1005,14 @@ function showIssueInfo(issue_id, api_key) {
 		}
 			
 		document.querySelector('#issue-info-desc').innerHTML = json.result.description;
+
+		ViewEls.issue_edit.number.value = json.result.issue_number;
+		ViewEls.issue_edit.title.value = json.result.title || '';
+		ViewEls.issue_edit.date.value = json.result.date || '';
+		ViewEls.issue_edit.description.value = json.result.description || '';
+		document.querySelector('#issue-edit-selector').dataset.issue_id = issue_id;
+		document.querySelector('#submit-issue-edit').dataset.issue_id = issue_id;
+
 		const files_table = document.querySelector('#issue-files-list');
 		files_table.innerHTML = '';
 		json.result.files.forEach(f => {
@@ -1014,6 +1047,20 @@ function showInfoWindow(window) {
 	);
 };
 
+function submitIssueEdit(api_key) {
+	const issue_id = parseInt(
+		document.querySelector('#submit-issue-edit').dataset.issue_id
+	);
+
+	sendAPI('PUT', `/issues/${issue_id}`, api_key, {}, {
+		'issue_number': ViewEls.issue_edit.number.value,
+		'title': ViewEls.issue_edit.title.value || null,
+		'date': ViewEls.issue_edit.date.value || null,
+		'description': ViewEls.issue_edit.description.value
+	})
+	.then(response => window.location.reload());
+};
+
 // code run on load
 
 usingApiKey()
@@ -1044,6 +1091,14 @@ usingApiKey()
 
 	document.querySelector('#issue-rename-selector').onclick =
 	e => showRename(api_key, parseInt(e.target.dataset.issue_id));
+
+	document.querySelector('#issue-edit-selector').onclick =
+	e => showInfoWindow('issue-edit');
+
+	document.querySelector('#issue-edit-form').onsubmit = e => {
+		e.preventDefault();
+		submitIssueEdit(api_key);
+	};
 
 	document.querySelector('#submit-manage-issues').onclick =
 	e => submitManagedIssues(api_key);

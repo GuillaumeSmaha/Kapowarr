@@ -389,6 +389,8 @@ CREATE TABLE IF NOT EXISTS volumes(
     comicvine_id INTEGER NOT NULL,
     title VARCHAR(255) NOT NULL,
     alt_title VARCHAR(255),
+    custom_title BOOL NOT NULL DEFAULT 0,
+    include_year_in_title BOOL NOT NULL DEFAULT 0,
     year INTEGER(5),
     publisher VARCHAR(255),
     volume_number INTEGER(8) DEFAULT 1,

@@ -1348,3 +1348,23 @@ def _migrate_add_download_client_category() -> None:
     )
 
     return
+
+
+@DatabaseMigrationHandler.register_handler(54)
+def _migrate_add_custom_title_to_volumes() -> None:
+    get_db().execute("""
+        ALTER TABLE volumes ADD
+            custom_title BOOL NOT NULL DEFAULT 0;
+    """)
+
+    return
+
+
+@DatabaseMigrationHandler.register_handler(55)
+def _migrate_add_include_year_in_title_to_volumes() -> None:
+    get_db().execute("""
+        ALTER TABLE volumes ADD
+            include_year_in_title BOOL NOT NULL DEFAULT 0;
+    """)
+
+    return

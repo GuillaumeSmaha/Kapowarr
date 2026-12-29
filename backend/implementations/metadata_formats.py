@@ -212,7 +212,7 @@ def _build_series_json(
         "type": "comicSeries",
         "publisher": volume_data.publisher,
         "imprint": None,
-        "name": volume_data.title,
+        "name": volume_data.get_title(),
         "comicid": volume_data.comicvine_id,
         "year": volume_data.year,
         "description_text": _clean_summary(volume_data.description),
@@ -272,7 +272,7 @@ def _build_comicinfo(
         extended_fields = {}
 
     fields: Dict[str, str] = {
-        "Series": volume_data.title,
+        "Series": volume_data.get_title(),
         "Volume": str(volume_data.volume_number),
         "Publisher": str(volume_data.publisher),
         "Format": SV_TO_SHORT_TERM.get(volume_data.special_version, ""),

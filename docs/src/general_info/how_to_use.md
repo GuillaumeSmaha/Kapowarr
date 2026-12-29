@@ -31,6 +31,12 @@ If a volume is monitored, it means that Kapowarr will automatically try to downl
 
 You can edit some properties of the volume by clicking on the 'Edit' button.
 
+- **Title**  
+The title of the volume. Clear the field and click 'Update' to let Kapowarr use the title from the metadata source again. The title is also used for [naming](../settings/mediamanagement.md#volume-folder-naming), via the `{series_name}` variable.
+
+- **Include Year In Title**  
+Append the release year to the title, e.g. _Title (2012)_. This is useful to keep volumes with the same name but from a different year separate in comic readers like Kavita, which group volumes by title. The year is only added to the title (and thus exported metadata); it is not added to the filenames. Use the `{series_name_optional_year}` naming variable if you want the year in a filename even when it's not in the title, as that prevents the year from appearing twice.
+
 - **Monitor Volume**  
 Whether or not to monitor the volume.
 
