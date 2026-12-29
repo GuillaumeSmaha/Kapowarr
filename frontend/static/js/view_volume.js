@@ -1046,6 +1046,8 @@ function showInfoWindow(window) {
 		)],
 		[document.querySelector(`#${window}`)]
 	);
+	document.querySelector('#submit-issue-edit')
+		.classList.toggle('hidden', window !== 'issue-edit');
 };
 
 function submitIssueEdit(api_key) {

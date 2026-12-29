@@ -281,12 +281,6 @@
 							<textarea id="issue-desc-input" rows="6"></textarea>
 						</td>
 					</tr>
-					<tr>
-						<th></th>
-						<td>
-							<button id="submit-issue-edit" type="submit">Save</button>
-						</td>
-					</tr>
 				</table>
 			</form>
 		</div>
@@ -301,7 +295,10 @@
             <tbody id="issue-files-list"></tbody>
         </table>
 	{% endset %}
-	{{ window(False, "issue-info-window", "Issue info", issue_info_content, '') }}
+	{% set issue_edit_submit %}
+		<button id="submit-issue-edit" type="submit" form="issue-edit-form" class="hidden">Save</button>
+	{% endset %}
+	{{ window(False, "issue-info-window", "Issue info", issue_info_content, issue_edit_submit) }}
 
 	{% set convert_content %}
 		<p id="convert-preference"></p>
