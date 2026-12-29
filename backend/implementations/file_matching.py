@@ -103,6 +103,19 @@ def scan_files(
         (volume_id, True)
     ))
     manually_matched_general_files_found: Set[int] = set()
+    manually_unmatched_files: Set[str] = {
+        r[0]
+        for r in cursor.execute(
+            """
+            SELECT f.filepath
+            FROM files f
+            INNER JOIN unmatched_files uf
+            ON f.id = uf.file_id
+            WHERE uf.volume_id = ?;
+            """,
+            (volume_id,)
+        )
+    }
 
     new_issue_bindings: Set[Tuple[int, int]] = set()
     new_general_bindings: Dict[int, str] = {}
@@ -123,6 +136,10 @@ def scan_files(
             manually_matched_general_files_found.add(
                 manually_matched_general_files.pop(file)
             )
+            continue
+
+        elif file in manually_unmatched_files:
+            # File is forcibly unmatched
             continue
 
         file_data = extract_filename_data(
@@ -371,7 +388,8 @@ def get_file_matching(volume_id: int) -> List[FileMatch]:
             "filepath": filepath,
             "issue_ids": [],
             "general_file": False,
-            "forced_match": False
+            "forced_match": False,
+            "unmatched": False
         }
         for filepath in folder_files
     }
@@ -417,18 +435,38 @@ def get_file_matching(volume_id: int) -> List[FileMatch]:
         general_match["general_file"] = True
         general_match["forced_match"] = forced
 
+    # Update file entries that are forcibly unmatched
+    cursor.execute("""
+        SELECT f.filepath
+        FROM files f
+        INNER JOIN unmatched_files uf
+        ON f.id = uf.file_id
+        WHERE uf.volume_id = ?;
+        """,
+        (volume_id,)
+    )
+
+    for filepath, in cursor:
+        try:
+            file_match = current_matches[filepath]
+        except KeyError:
+            continue
+        file_match["unmatched"] = True
+
     return list(current_matches.values())
 
 
 def set_file_matching(volume_id: int, matches: List[FileMatch]) -> None:
     """Set the matchings of files in a volume's folder so that they match to one
-    or more issues, become a general file or are allowed to match automatically.
-    For a FileMatch entry, set `forced_match` to `True` and supply the IDs of
-    the issues that it should match to or set `general_file` to `True`. If it
-    should be set to automatically match (like a normal file), set `forced_match`
-    to `False`. Leave out entries to not change their matching. Afterwards, a
-    file scan is automatically done (in case a file that was previously force
-    matched can now be automatically matched).
+    or more issues, become a general file, are allowed to match automatically or
+    are forcibly unmatched. For a FileMatch entry, set `forced_match` to `True`
+    and supply the IDs of the issues that it should match to or set
+    `general_file` to `True`. If it should be set to automatically match (like a
+    normal file), set `forced_match` to `False`. To forcibly unmatch the file
+    (so that it isn't automatically matched either), set `unmatched` to `True`.
+    Leave out entries to not change their matching. Afterwards, a file scan is
+    automatically done (in case a file that was previously force matched can now
+    be automatically matched).
 
     Args:
         volume_id (int): The ID of the volume.
@@ -446,6 +484,30 @@ def set_file_matching(volume_id: int, matches: List[FileMatch]) -> None:
 
         # Add file to database if needed; get file ID
         file_id = FilesDB.add_file(file_match["filepath"])
+
+        if file_match.get("unmatched"):
+            # Forcibly unmatched: remove any existing match and remember it
+            cursor.execute(
+                "DELETE FROM issues_files WHERE file_id = ?;",
+                (file_id,)
+            )
+            cursor.execute(
+                "DELETE FROM volume_files WHERE file_id = ?;",
+                (file_id,)
+            )
+            cursor.execute("""
+                INSERT INTO unmatched_files(file_id, volume_id)
+                VALUES (?, ?)
+                ON CONFLICT(file_id) DO UPDATE SET volume_id = ?;
+                """,
+                (file_id, volume_id, volume_id)
+            )
+            continue
+
+        cursor.execute(
+            "DELETE FROM unmatched_files WHERE file_id = ?;",
+            (file_id,)
+        )
 
         if not file_match["forced_match"]:
             cursor.execute(

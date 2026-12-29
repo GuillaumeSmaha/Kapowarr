@@ -216,9 +216,13 @@ class FilesDB:
                 SELECT DISTINCT file_id
                 FROM volume_files
                 WHERE volume_id = ?
+            ) OR id IN (
+                SELECT DISTINCT file_id
+                FROM unmatched_files
+                WHERE volume_id = ?
             );
             """,
-            (volume_id, volume_id)
+            (volume_id, volume_id, volume_id)
         )
         return
 
@@ -245,6 +249,9 @@ class FilesDB:
                 UNION
                 SELECT file_id
                 FROM volume_files
+                UNION
+                SELECT file_id
+                FROM unmatched_files
             )
             DELETE FROM files
             WHERE id NOT IN ids;

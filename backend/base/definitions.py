@@ -902,6 +902,7 @@ class FileMatch(TypedDict):
     issue_ids: List[int]
     general_file: bool
     forced_match: bool
+    unmatched: bool
 
 
 class QueuedTaskData(TypedDict):

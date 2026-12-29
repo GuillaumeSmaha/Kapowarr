@@ -454,6 +454,15 @@ CREATE TABLE IF NOT EXISTS issues_files(
 );
 CREATE INDEX IF NOT EXISTS issues_files_issue_id_index
     ON issues_files(issue_id);
+CREATE TABLE IF NOT EXISTS unmatched_files(
+    file_id INTEGER PRIMARY KEY,
+    volume_id INTEGER NOT NULL,
+
+    FOREIGN KEY (file_id) REFERENCES files(id)
+        ON DELETE CASCADE,
+    FOREIGN KEY (volume_id) REFERENCES volumes(id)
+        ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS volume_files(
     file_id INTEGER PRIMARY KEY,
     volume_id INTEGER NOT NULL,

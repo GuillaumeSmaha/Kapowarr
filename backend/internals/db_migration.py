@@ -1368,3 +1368,20 @@ def _migrate_add_include_year_in_title_to_volumes() -> None:
     """)
 
     return
+
+
+@DatabaseMigrationHandler.register_handler(56)
+def _migrate_add_unmatched_files() -> None:
+    get_db().execute("""
+        CREATE TABLE IF NOT EXISTS unmatched_files(
+            file_id INTEGER PRIMARY KEY,
+            volume_id INTEGER NOT NULL,
+
+            FOREIGN KEY (file_id) REFERENCES files(id)
+                ON DELETE CASCADE,
+            FOREIGN KEY (volume_id) REFERENCES volumes(id)
+                ON DELETE CASCADE
+        );
+    """)
+
+    return

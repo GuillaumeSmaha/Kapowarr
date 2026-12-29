@@ -710,6 +710,9 @@ let managed_issues = [];
 let managed_issues_changes = {};
 
 function _issuesCoveredByMapping(mapping, no_match_is_tbd=false) {
+	if (mapping.unmatched)
+		return '';
+
 	let mapping_value = '';
 	if (mapping.general_file)
 		mapping_value += 'General File';
@@ -809,7 +812,7 @@ function showMatchIssue() {
 function setIssueMatchCheckboxes(checked) {
 	document.querySelector('#selectall-match-input').checked = checked;
 	document.querySelectorAll(
-		'#match-window tbody > tr:nth-child(n + 4) input[type="checkbox"]'
+		'#match-window tbody > tr:nth-child(n + 5) input[type="checkbox"]'
 	).forEach(e => e.checked = checked);
 }
 
@@ -822,28 +825,39 @@ function handleIssueMatchCheckboxes(e) {
 
 	const row = checkbox.parentElement.parentElement,
 		autoMatch = document.querySelector('#auto-match-entry input'),
-		generalFileMatch = document.querySelector('#general-file-match-entry input');
+		generalFileMatch = document.querySelector('#general-file-match-entry input'),
+		unmatchedMatch = document.querySelector('#unmatched-match-entry input');
 
 	if (checkbox.id === "selectall-match-input") {
 		// Select All toggled
 		setIssueMatchCheckboxes(checkbox.checked);
 		autoMatch.checked = false;
 		generalFileMatch.checked = false;
+		unmatchedMatch.checked = false;
 	}
 	else if (row.dataset.issue_id === "") {
 		// Auto match
 		setIssueMatchCheckboxes(false);
 		generalFileMatch.checked = false;
+		unmatchedMatch.checked = false;
 	}
 	else if (row.dataset.issue_id === "-1") {
 		// General match
 		setIssueMatchCheckboxes(false);
 		autoMatch.checked = false;
+		unmatchedMatch.checked = false;
+	}
+	else if (row.dataset.issue_id === "-2") {
+		// Unmatched
+		setIssueMatchCheckboxes(false);
+		autoMatch.checked = false;
+		generalFileMatch.checked = false;
 	}
 	else {
 		// Issue match
 		autoMatch.checked = false;
 		generalFileMatch.checked = false;
+		unmatchedMatch.checked = false;
 	}
 };
 
@@ -852,18 +866,26 @@ function processIssueMatch() {
 		'#issue-match-table tbody > tr:has(input[type="checkbox"]:checked)'
 	)].map(row => row.dataset.issue_id)
 
-	if (!selectedIssues.length)
-		return;
-	
 	managed_issues.forEach(manageId => {
 		let data;
-		if (selectedIssues[0] == "") {
+		if (!selectedIssues.length || selectedIssues[0] == "-2") {
+			// Unmatched
+			data = {
+				filepath: manageIdToFilepath[manageId],
+				issue_ids: [],
+				general_file: false,
+				forced_match: true,
+				unmatched: true
+			};
+		}
+		else if (selectedIssues[0] == "") {
 			// Auto match
 			data = {
 				filepath: manageIdToFilepath[manageId],
 				issue_ids: [],
 				general_file: false,
-				forced_match: false
+				forced_match: false,
+				unmatched: false
 			};
 		}
 		else if (selectedIssues[0] == "-1") {
@@ -872,7 +894,8 @@ function processIssueMatch() {
 				filepath: manageIdToFilepath[manageId],
 				issue_ids: [],
 				general_file: true,
-				forced_match: true
+				forced_match: true,
+				unmatched: false
 			};
 		} 
 		else {
@@ -881,7 +904,8 @@ function processIssueMatch() {
 				filepath: manageIdToFilepath[manageId],
 				issue_ids: selectedIssues.map(i => parseInt(i)),
 				general_file: false,
-				forced_match: true
+				forced_match: true,
+				unmatched: false
 			};
 		};
 
@@ -1133,6 +1157,7 @@ document.querySelector('#show-issue-match').onclick = e => showMatchIssue();
 document.querySelector('#selectall-match-input').onchange = e => handleIssueMatchCheckboxes(e);
 document.querySelector('#auto-match-entry input').onchange = e => handleIssueMatchCheckboxes(e);
 document.querySelector('#general-file-match-entry input').onchange = e => handleIssueMatchCheckboxes(e);
+document.querySelector('#unmatched-match-entry input').onchange = e => handleIssueMatchCheckboxes(e);
 document.querySelector('#cancel-match-issues').onclick = e => showWindow('manage-window');
 document.querySelector('#submit-match-issues').onclick = e => processIssueMatch();
 
