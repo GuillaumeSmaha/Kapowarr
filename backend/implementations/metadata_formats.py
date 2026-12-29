@@ -21,6 +21,7 @@ from backend.base.files import copy, create_folder, extensionless_filepath
 from backend.base.helpers import get_os_type, run_rar
 from backend.implementations.comicvine import clean_description
 from backend.implementations.file_processing import mass_process_files
+from backend.internals.db import commit
 from backend.internals.db_models import FilesDB
 
 _FIELD_MAPPING = {
@@ -491,5 +492,6 @@ def export_issue_metadata(
             f.write(xml)
 
     FilesDB.update_size(filepath)
+    commit()
     mass_process_files(volume_data.id, filepath_filter=[filepath])
     return

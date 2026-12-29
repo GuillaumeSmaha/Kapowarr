@@ -31,6 +31,7 @@ from backend.implementations.file_processing import mass_process_files
 from backend.implementations.matching import file_importing_filter, match_title
 from backend.implementations.root_folders import RootFolders
 from backend.implementations.volumes import Issue, Volume
+from backend.internals.db import commit
 from backend.internals.db_models import FilesDB
 from backend.internals.server import TaskStatusEvent, WebSocket
 from backend.internals.settings import Settings, System
@@ -858,6 +859,7 @@ def mass_rename(
             rename_file(before, after)
 
     FilesDB.update_filepaths(renames)
+    commit()
 
     if renames:
         delete_empty_child_folders(volume_data.folder, skip_hidden_folders=True)
