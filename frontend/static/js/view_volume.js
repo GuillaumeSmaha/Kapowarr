@@ -1034,6 +1034,7 @@ function showIssueInfo(issue_id, api_key) {
 
             files_table.appendChild(entry);
 		});
+		showInfoWindow('issue-info');
 		showWindow('issue-info-window');
 	});
 };

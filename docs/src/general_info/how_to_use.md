@@ -37,6 +37,9 @@ The title of the volume. Clear the field and click 'Update' to let Kapowarr use 
 - **Include Year In Title**  
 Append the release year to the title, e.g. _Title (2012)_. This is useful to keep volumes with the same name but from a different year separate in comic readers like Kavita, which group volumes by title. The year is only added to the title (and thus exported metadata); it is not added to the filenames. Use the `{series_name_optional_year}` naming variable if you want the year in a filename even when it's not in the title, as that prevents the year from appearing twice.
 
+- **Volume Number**  
+The volume number of the volume. This is the value put in the `Volume` field of exported metadata.
+
 - **Monitor Volume**  
 Whether or not to monitor the volume.
 
@@ -68,6 +71,10 @@ The 'Special Version' of a volume is what Kapowarr calls the 'type' of comic. A 
 ## Managing the files
 
 Now that we know how to manage the volume itself, let's look at how to manage the media files.
+
+### Editing an issue
+
+You can edit some properties of an issue. Click on the title of an issue in the issue list of the volume page to open the issue window, switch to the 'Edit' tab and change the issue number, title, release date and/or description. Click 'Save' to apply the changes. The title is used for the `Title` field of the exported metadata.
 
 ### General Files
 
