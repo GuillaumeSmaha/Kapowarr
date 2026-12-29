@@ -48,7 +48,14 @@ def list_folders(base_folder: str) -> List[str]:
 
     while to_dos:
         to_do = to_dos.popleft()
-        for f in scandir(to_do):
+        try:
+            entries = list(scandir(to_do))
+        except FileNotFoundError:
+            # Folder was removed between it being listed and it being scanned,
+            # e.g. by a concurrent task
+            continue
+
+        for f in entries:
             if f.is_dir() and not f.name.startswith('.'):
                 folders.append(f.path)
                 to_dos.append(f.path)
@@ -76,7 +83,14 @@ def list_files(folder: str, ext: Iterable[str] = []) -> List[str]:
 
     while to_dos:
         to_do = to_dos.popleft()
-        for f in scandir(to_do):
+        try:
+            entries = list(scandir(to_do))
+        except FileNotFoundError:
+            # Folder was removed between it being listed and it being scanned,
+            # e.g. by a concurrent task
+            continue
+
+        for f in entries:
             if f.is_dir():
                 to_dos.append(f.path)
 
@@ -576,6 +590,24 @@ def set_file_date(filepath: str, file_date: str) -> None:
     return
 
 
+def _chmod_ignoring_missing(filepath: str, permissions: int) -> None:
+    try:
+        chmod(filepath, permissions)
+    except FileNotFoundError:
+        # File/folder was removed in the meantime, e.g. by a concurrent task
+        return
+    return
+
+
+def _chown_ignoring_missing(filepath: str, group: str) -> None:
+    try:
+        chown(filepath, group=group)
+    except FileNotFoundError:
+        # File/folder was removed in the meantime, e.g. by a concurrent task
+        return
+    return
+
+
 def set_volume_folder_permissions(
     volume_folder: str,
     root_folder: str,
@@ -610,14 +642,14 @@ def set_volume_folder_permissions(
     octal_folder_permissions = int(folder_permissions, 8)
     towards_volume_folder = relpath(volume_folder, root_folder).split(sep)
     for i in range(len(towards_volume_folder)):
-        chmod(
+        _chmod_ignoring_missing(
             join(root_folder, *towards_volume_folder[:i + 1]),
             octal_folder_permissions
         )
 
     # Set all sub-folders
     for folder in list_folders(volume_folder):
-        chmod(folder, octal_folder_permissions)
+        _chmod_ignoring_missing(folder, octal_folder_permissions)
 
     # Set all files in the folder
     file_permissions = ''.join((
@@ -626,7 +658,7 @@ def set_volume_folder_permissions(
     ))
     octal_file_permissions = int(file_permissions, 8)
     for file in list_files(volume_folder):
-        chmod(file, octal_file_permissions)
+        _chmod_ignoring_missing(file, octal_file_permissions)
 
     return
 
@@ -661,18 +693,18 @@ def set_volume_folder_owner_group(
     # Set folders leading up to, and including, the volume folder
     towards_volume_folder = relpath(volume_folder, root_folder).split(sep)
     for i in range(len(towards_volume_folder)):
-        chown(
+        _chown_ignoring_missing(
             join(root_folder, *towards_volume_folder[:i + 1]),
             group=owner_group
         )
 
     # Set all sub-folders
     for folder in list_folders(volume_folder):
-        chown(folder, group=owner_group)
+        _chown_ignoring_missing(folder, group=owner_group)
 
     # Set all files in the folder
     for file in list_files(volume_folder):
-        chown(file, group=owner_group)
+        _chown_ignoring_missing(file, group=owner_group)
 
     return
 
